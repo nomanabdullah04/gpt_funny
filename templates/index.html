@@ -1,0 +1,848 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CSE-GPT</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Kalam:wght@400;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --desk-bg: #d9cfb8;
+      --paper-bg: #fffdf3;
+      --rule-blue: rgba(92, 146, 209, 0.34);
+      --margin-red: rgba(208, 52, 52, 0.65);
+      --ink-dark: #1f2430;
+      --ink-muted: #525965;
+      --ink-blue: #1446a0;
+      --ink-red: #b91c1c;
+      --tape-yellow: rgba(250, 214, 72, 0.88);
+      --card-dark: #1c222e;
+      --line-height: 32px;
+      --hand-radius: 255px 15px 225px 15px / 15px 225px 15px 255px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: "Kalam", cursive;
+      background:
+        radial-gradient(circle at 18% 12%, rgba(255, 255, 255, 0.28), transparent 40%),
+        radial-gradient(circle at 82% 88%, rgba(120, 96, 56, 0.16), transparent 45%),
+        var(--desk-bg);
+      color: var(--ink-dark);
+      min-height: 100vh;
+      min-height: 100dvh;
+      display: flex;
+      justify-content: center;
+      padding: 22px 14px;
+    }
+
+    /* Lab Notebook Sheet */
+    .notebook {
+      position: relative;
+      width: 100%;
+      max-width: 840px;
+      min-height: calc(100vh - 44px);
+      min-height: calc(100dvh - 44px);
+      display: flex;
+      flex-direction: column;
+      background-color: var(--paper-bg);
+      background-image: repeating-linear-gradient(to bottom,
+          transparent 0,
+          transparent calc(var(--line-height) - 1px),
+          var(--rule-blue) calc(var(--line-height) - 1px),
+          var(--rule-blue) var(--line-height));
+      background-position: 0 18px;
+      border: 1.5px solid #c9be9f;
+      border-radius: 4px 12px 12px 4px;
+      box-shadow:
+        6px 6px 0 rgba(255, 253, 243, 0.72),
+        8px 8px 0 #c9be9f,
+        0 18px 40px rgba(45, 36, 20, 0.28);
+      padding: 28px 26px 18px 86px;
+      overflow: hidden;
+    }
+
+    /* Red margin line */
+    .notebook::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 64px;
+      width: 2px;
+      background: var(--margin-red);
+      pointer-events: none;
+    }
+
+    /* Punched binder holes along left edge */
+    .notebook::after {
+      content: "";
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 0;
+      width: 44px;
+      background-image: radial-gradient(circle at 22px 44px,
+          #cfc4a9 0,
+          #bfb293 7.5px,
+          #9e9174 8.5px,
+          rgba(0, 0, 0, 0) 9.5px);
+      background-size: 44px 104px;
+      background-repeat: repeat-y;
+      pointer-events: none;
+    }
+
+    /* Header */
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      flex-wrap: wrap;
+      padding-bottom: 18px;
+      margin-bottom: 12px;
+      border-bottom: 2px dashed rgba(31, 36, 48, 0.22);
+    }
+
+    .brand h1 {
+      display: inline-block;
+      font-size: clamp(2.3rem, 5.5vw, 3.2rem);
+      font-weight: 700;
+      line-height: 1.05;
+      color: var(--ink-dark);
+      transform: rotate(-1.8deg);
+      text-decoration-line: underline;
+      text-decoration-style: wavy;
+      text-decoration-color: var(--ink-red);
+      text-decoration-thickness: 3px;
+      text-underline-offset: 6px;
+      margin-bottom: 6px;
+    }
+
+    .tagline {
+      font-size: 1.05rem;
+      color: var(--ink-muted);
+      line-height: 1.35;
+    }
+
+    /* Dark video card stuck with yellow tape */
+    .video-btn {
+      position: relative;
+      background: var(--card-dark);
+      color: #fefce8;
+      border: 2px solid #0f131a;
+      border-radius: 6px;
+      padding: 15px 20px 13px;
+      margin-top: 10px;
+      font-family: "Kalam", cursive;
+      font-size: 1rem;
+      font-weight: 700;
+      line-height: 1.25;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      transform: rotate(2deg);
+      box-shadow: 3px 5px 12px rgba(0, 0, 0, 0.32);
+      transition: transform 0.16s ease, box-shadow 0.16s ease, background-color 0.16s ease;
+      white-space: nowrap;
+    }
+
+    /* Yellow masking tape strip */
+    .video-btn::before {
+      content: "";
+      position: absolute;
+      top: -11px;
+      left: 50%;
+      width: 68px;
+      height: 19px;
+      transform: translateX(-50%) rotate(-3.5deg);
+      background: var(--tape-yellow);
+      border-left: 1px dotted rgba(145, 118, 12, 0.35);
+      border-right: 1px dotted rgba(145, 118, 12, 0.35);
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.18);
+      pointer-events: none;
+    }
+
+    .video-btn:hover {
+      background: #272f40;
+      transform: rotate(0deg) translateY(-2px);
+      box-shadow: 4px 8px 16px rgba(0, 0, 0, 0.34);
+    }
+
+    .video-btn:active {
+      transform: rotate(0.5deg) translateY(0);
+    }
+
+    .play-triangle {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: #fde047;
+      color: var(--card-dark);
+      font-size: 0.78rem;
+      padding-left: 2px;
+      flex-shrink: 0;
+    }
+
+    /* Focus rings */
+    .video-btn:focus-visible,
+    .send-btn:focus-visible,
+    .chip:focus-visible,
+    .close-btn:focus-visible,
+    .chat-input:focus-visible {
+      outline: 2.5px dashed var(--ink-blue);
+      outline-offset: 3px;
+    }
+
+    /* Chat Area */
+    .chat-card {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-height: 390px;
+    }
+
+    .chat-messages {
+      flex: 1;
+      overflow-y: auto;
+      padding: 8px 4px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      scroll-behavior: smooth;
+    }
+
+    .chat-messages::-webkit-scrollbar {
+      width: 7px;
+    }
+
+    .chat-messages::-webkit-scrollbar-thumb {
+      background: rgba(82, 89, 101, 0.35);
+      border-radius: 99px;
+    }
+
+    .message-row {
+      display: flex;
+      max-width: 84%;
+      animation: inkIn 0.2s ease-out;
+    }
+
+    .message-row.user {
+      align-self: flex-end;
+    }
+
+    .message-row.bot {
+      align-self: flex-start;
+    }
+
+    .bubble {
+      padding: 8px 14px;
+      line-height: 1.5;
+      font-size: 1.08rem;
+      word-wrap: break-word;
+      overflow-wrap: anywhere;
+      border-radius: var(--hand-radius);
+    }
+
+    .speaker {
+      font-weight: 700;
+      margin-right: 4px;
+    }
+
+    /* My messages in blue ink */
+    .message-row.user .bubble {
+      color: var(--ink-blue);
+      background: rgba(20, 70, 160, 0.06);
+      border: 1.5px solid rgba(20, 70, 160, 0.32);
+      transform: rotate(0.35deg);
+    }
+
+    /* Sir's replies in red ink */
+    .message-row.bot .bubble {
+      color: var(--ink-red);
+      background: rgba(185, 28, 28, 0.05);
+      border: 1.5px solid rgba(185, 28, 28, 0.28);
+      border-left: 3.5px solid var(--ink-red);
+      transform: rotate(-0.35deg);
+    }
+
+    .bubble.typing {
+      opacity: 0.72;
+      font-style: italic;
+    }
+
+    /* Quick topic chips (hand-drawn pills) */
+    .quick-prompts {
+      padding: 12px 0 8px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      border-top: 2px dashed rgba(31, 36, 48, 0.18);
+    }
+
+    .chip {
+      font-family: "Kalam", cursive;
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: var(--ink-dark);
+      background: #fff9db;
+      border: 1.8px solid var(--ink-dark);
+      border-radius: var(--hand-radius);
+      padding: 3px 12px;
+      cursor: pointer;
+      box-shadow: 2px 2px 0 var(--ink-dark);
+      transition: transform 0.12s ease, box-shadow 0.12s ease, background-color 0.12s ease;
+    }
+
+    .chip:hover {
+      background: #fef08a;
+      transform: translate(-1px, -1px) rotate(-1deg);
+      box-shadow: 3px 3px 0 var(--ink-dark);
+    }
+
+    .chip:active {
+      transform: translate(1px, 1px);
+      box-shadow: 1px 1px 0 var(--ink-dark);
+    }
+
+    /* Input form with dashed underline */
+    .chat-form {
+      display: flex;
+      align-items: flex-end;
+      gap: 12px;
+      padding: 10px 0 8px;
+    }
+
+    .chat-input {
+      flex: 1;
+      min-width: 0;
+      font-family: "Kalam", cursive;
+      font-size: 1.08rem;
+      color: var(--ink-blue);
+      background: transparent;
+      border: none;
+      border-bottom: 2.5px dashed var(--ink-blue);
+      padding: 8px 6px 5px;
+      border-radius: 0;
+      transition: border-color 0.15s ease;
+    }
+
+    .chat-input::placeholder {
+      color: rgba(82, 89, 101, 0.72);
+    }
+
+    .chat-input:focus {
+      outline: none;
+      border-bottom-color: var(--ink-red);
+      border-bottom-style: solid;
+    }
+
+    /* Hand-drawn Send button */
+    .send-btn {
+      font-family: "Kalam", cursive;
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: var(--ink-dark);
+      background: #fde047;
+      border: 2px solid var(--ink-dark);
+      border-radius: var(--hand-radius);
+      padding: 7px 20px;
+      cursor: pointer;
+      box-shadow: 2.5px 3px 0 var(--ink-dark);
+      transform: rotate(-1deg);
+      transition: transform 0.12s ease, box-shadow 0.12s ease, background-color 0.12s ease;
+      flex-shrink: 0;
+    }
+
+    .send-btn:hover {
+      background: #fef08a;
+      transform: rotate(0.5deg) translate(-1px, -1px);
+      box-shadow: 3.5px 4px 0 var(--ink-dark);
+    }
+
+    .send-btn:active {
+      transform: translate(1.5px, 2px);
+      box-shadow: 1px 1px 0 var(--ink-dark);
+    }
+
+    .send-btn:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .footer-note {
+      text-align: center;
+      font-size: 0.88rem;
+      color: var(--ink-muted);
+      padding-top: 6px;
+    }
+
+    .footer-note a {
+      color: var(--ink-blue);
+      font-weight: 700;
+      text-decoration: underline wavy rgba(20, 70, 160, 0.55);
+      text-underline-offset: 3px;
+    }
+
+    .footer-note a:hover {
+      color: var(--ink-red);
+      text-decoration-color: var(--ink-red);
+    }
+
+    /* Video Popup Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(20, 18, 14, 0.78);
+      backdrop-filter: blur(3px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 1000;
+    }
+
+    .modal-backdrop[hidden] {
+      display: none;
+    }
+
+    .modal-box {
+      position: relative;
+      width: 100%;
+      max-width: 720px;
+      background: var(--card-dark);
+      color: #fefce8;
+      border: 2.5px solid #0f131a;
+      border-radius: 10px;
+      padding: 20px 18px 18px;
+      box-shadow: 0 22px 50px rgba(0, 0, 0, 0.55);
+      animation: inkIn 0.22s ease-out;
+    }
+
+    .modal-box::before {
+      content: "";
+      position: absolute;
+      top: -12px;
+      left: 50%;
+      width: 96px;
+      height: 22px;
+      transform: translateX(-50%) rotate(-2deg);
+      background: var(--tape-yellow);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.28);
+      pointer-events: none;
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    .modal-title {
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: #fde047;
+    }
+
+    .close-btn {
+      font-family: "Kalam", cursive;
+      font-size: 0.98rem;
+      font-weight: 700;
+      background: #fef9c3;
+      color: var(--ink-dark);
+      border: 2px solid #0f131a;
+      border-radius: var(--hand-radius);
+      padding: 5px 16px;
+      cursor: pointer;
+      box-shadow: 2px 2.5px 0 #000;
+      transition: transform 0.12s ease, background-color 0.12s ease;
+    }
+
+    .close-btn:hover {
+      background: #fde047;
+      transform: translateY(-1px);
+    }
+
+    .video-frame {
+      width: 100%;
+      max-height: 68vh;
+      border-radius: 6px;
+      background: #000;
+      display: block;
+    }
+
+    .muted-hint {
+      margin-top: 8px;
+      font-size: 0.92rem;
+      color: #fde047;
+      text-align: center;
+    }
+
+    .muted-hint[hidden] {
+      display: none;
+    }
+
+    .video-fallback {
+      margin-top: 10px;
+      padding: 12px 14px;
+      background: #272f40;
+      border: 2px dashed #fde047;
+      border-radius: 6px;
+      color: #fefce8;
+      font-size: 0.96rem;
+      line-height: 1.45;
+    }
+
+    .video-fallback[hidden] {
+      display: none;
+    }
+
+    .video-fallback code {
+      color: #fde047;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.9em;
+    }
+
+    @keyframes inkIn {
+      from {
+        opacity: 0;
+        transform: translateY(5px);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    /* Mobile tweaks */
+    @media (max-width: 600px) {
+      body {
+        padding: 8px;
+      }
+
+      .notebook {
+        min-height: calc(100dvh - 16px);
+        padding: 20px 14px 14px 50px;
+      }
+
+      .notebook::before {
+        left: 38px;
+      }
+
+      .notebook::after {
+        width: 28px;
+        background-image: radial-gradient(circle at 14px 40px,
+            #cfc4a9 0,
+            #bfb293 5.5px,
+            #9e9174 6.5px,
+            rgba(0, 0, 0, 0) 7.5px);
+        background-size: 28px 92px;
+      }
+
+      .header {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 14px;
+      }
+
+      .video-btn {
+        align-self: center;
+        white-space: normal;
+        text-align: center;
+      }
+
+      .message-row {
+        max-width: 96%;
+      }
+
+      .bubble {
+        font-size: 1rem;
+      }
+
+      .chat-form {
+        gap: 8px;
+      }
+
+      .send-btn {
+        padding: 7px 14px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <main class="notebook">
+    <header class="header">
+      <div class="brand">
+        <h1>CSE-GPT</h1>
+        <p class="tagline">Answers every CSE problem. Correctness not included.</p>
+      </div>
+      <button type="button" id="openVideoBtn" class="video-btn">
+        <span class="play-triangle" aria-hidden="true">&#9654;</span>
+        Play the CSE life video
+      </button>
+    </header>
+
+    <section class="chat-card" aria-label="Chat with CSE-GPT">
+      <div id="chatMessages" class="chat-messages" role="log" aria-live="polite">
+        <div class="message-row bot">
+          <div class="bubble">
+            <span class="speaker">Sir:</span>
+            Write your doubt clearly! Ask about a <strong>bug</strong>, <strong>exam</strong>,
+            <strong>assignment</strong>, <strong>sleep</strong>, or <strong>Python</strong>.
+            No full marks guaranteed.
+          </div>
+        </div>
+      </div>
+
+      <div class="quick-prompts" aria-label="Example prompts">
+        <button type="button" class="chip" data-prompt="I found a weird bug in my code">bug</button>
+        <button type="button" class="chip" data-prompt="My exam is tomorrow!">exam</button>
+        <button type="button" class="chip" data-prompt="This assignment is due at 11:59 PM">assignment</button>
+        <button type="button" class="chip" data-prompt="I need sleep">sleep</button>
+        <button type="button" class="chip" data-prompt="Help me with Python">python</button>
+      </div>
+
+      <form id="chatForm" class="chat-form" autocomplete="off">
+        <input type="text" id="messageInput" class="chat-input" placeholder="Write your CSE problem here..."
+          maxlength="300" aria-label="Type your CSE problem" required>
+        <button type="submit" id="sendBtn" class="send-btn">Send</button>
+      </form>
+    </section>
+
+    <p class="footer-note">
+      Lab Record #404 — Powered by 0% AI, 100% Python if-else statements. |
+      Powered by <a href="https://nabdullah.vercel.app/" target="_blank" rel="noopener noreferrer">Nexus Lab</a>
+    </p>
+  </main>
+
+  <!-- Video Popup Modal -->
+  <div id="videoModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="videoModalTitle" hidden>
+    <div class="modal-box">
+      <div class="modal-header">
+        <h2 id="videoModalTitle" class="modal-title">The CSE Life (Lab Exhibit A)</h2>
+        <button type="button" id="closeVideoBtn" class="close-btn">Close</button>
+      </div>
+      <video id="cseVideo" class="video-frame" controls playsinline preload="metadata">
+        <source src="{{ url_for('static', filename='video/funny.mp4') }}" type="video/mp4">
+        Your browser does not support HTML5 video.
+      </video>
+      <p id="mutedHint" class="muted-hint" hidden>
+        Playing muted for autoplay — tap the speaker icon on the video for sound.
+      </p>
+      <div id="videoFallback" class="video-fallback" hidden>
+        Could not play the video yet. Add your clip at
+        <code>static/video/funny.mp4</code>, refresh the page, and press the button again!
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const chatMessages = document.getElementById("chatMessages");
+    const chatForm = document.getElementById("chatForm");
+    const messageInput = document.getElementById("messageInput");
+    const sendBtn = document.getElementById("sendBtn");
+    const chips = document.querySelectorAll(".chip");
+
+    const openVideoBtn = document.getElementById("openVideoBtn");
+    const closeVideoBtn = document.getElementById("closeVideoBtn");
+    const videoModal = document.getElementById("videoModal");
+    const cseVideo = document.getElementById("cseVideo");
+    const mutedHint = document.getElementById("mutedHint");
+    const videoFallback = document.getElementById("videoFallback");
+
+    function addMessage(text, sender, isTyping = false) {
+      const row = document.createElement("div");
+      row.className = `message-row ${sender}`;
+
+      const bubble = document.createElement("div");
+      bubble.className = isTyping ? "bubble typing" : "bubble";
+
+      const speaker = document.createElement("span");
+      speaker.className = "speaker";
+      speaker.textContent = sender === "user" ? "Me:" : "Sir:";
+
+      bubble.appendChild(speaker);
+      bubble.appendChild(document.createTextNode(" " + text));
+
+      row.appendChild(bubble);
+      chatMessages.appendChild(row);
+      chatMessages.scrollTop = chatMessages.scrollHeight;
+      return row;
+    }
+
+    async function sendMessage(rawText) {
+      const text = rawText.trim();
+      if (!text) return;
+
+      addMessage(text, "user");
+      messageInput.value = "";
+      messageInput.disabled = true;
+      sendBtn.disabled = true;
+
+      const typingRow = addMessage("Checking my red pen...", "bot", true);
+
+      try {
+        const response = await fetch("/chat", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ message: text })
+        });
+
+        const data = await response.json();
+
+        await new Promise((resolve) => setTimeout(resolve, 350));
+        typingRow.remove();
+
+        if (!response.ok) {
+          addMessage(data.error || "Even my fake AI failed this lab.", "bot");
+        } else {
+          addMessage(data.reply, "bot");
+        }
+      } catch (err) {
+        typingRow.remove();
+        addMessage("Connection lost! Did you accidentally unplug the Flask server?", "bot");
+      } finally {
+        messageInput.disabled = false;
+        sendBtn.disabled = false;
+        messageInput.focus();
+      }
+    }
+
+    chatForm.addEventListener("submit", (event) => {
+      event.preventDefault();
+      sendMessage(messageInput.value);
+    });
+
+    chips.forEach((chip) => {
+      chip.addEventListener("click", () => {
+        sendMessage(chip.dataset.prompt);
+      });
+    });
+
+    // Video popup & 5-second muted autoplay controls
+    let videoMissing = false;
+    let autoplayTimer = null;
+
+    function cancelAutoplayTimer() {
+      if (autoplayTimer !== null) {
+        clearTimeout(autoplayTimer);
+        autoplayTimer = null;
+      }
+    }
+
+    function openVideoModal(startMuted = false) {
+      videoModal.hidden = false;
+      videoFallback.hidden = !videoMissing;
+      mutedHint.hidden = !(startMuted && !videoMissing);
+
+      if (videoMissing) {
+        closeVideoBtn.focus();
+        return;
+      }
+
+      cseVideo.muted = startMuted;
+      if (cseVideo.readyState > 0) {
+        cseVideo.currentTime = 0;
+      }
+
+      const playPromise = cseVideo.play();
+      if (playPromise !== undefined) {
+        playPromise.catch(() => {
+          if (videoMissing || cseVideo.networkState === HTMLMediaElement.NETWORK_NO_SOURCE || cseVideo.error) {
+            videoMissing = true;
+            videoFallback.hidden = false;
+            mutedHint.hidden = true;
+          }
+        });
+      }
+
+      closeVideoBtn.focus();
+    }
+
+    function closeVideoModal() {
+      cancelAutoplayTimer();
+      cseVideo.pause();
+      if (cseVideo.readyState > 0) {
+        cseVideo.currentTime = 0;
+      }
+      mutedHint.hidden = true;
+      videoModal.hidden = true;
+      openVideoBtn.focus();
+    }
+
+    // Manual click cancels the 5-second timer and plays with sound
+    openVideoBtn.addEventListener("click", () => {
+      cancelAutoplayTimer();
+      openVideoModal(false);
+    });
+
+    closeVideoBtn.addEventListener("click", closeVideoModal);
+
+    // Hide the muted hint if the user unmutes using the video controls
+    cseVideo.addEventListener("volumechange", () => {
+      if (!cseVideo.muted) {
+        mutedHint.hidden = true;
+      }
+    });
+
+    // Close when clicking outside the popup box
+    videoModal.addEventListener("click", (event) => {
+      if (event.target === videoModal) {
+        closeVideoModal();
+      }
+    });
+
+    // Close on Escape key
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape" && !videoModal.hidden) {
+        closeVideoModal();
+      }
+    });
+
+    // Detect missing video file
+    const videoSource = cseVideo.querySelector("source");
+    if (videoSource) {
+      videoSource.addEventListener("error", () => {
+        videoMissing = true;
+        if (!videoModal.hidden) {
+          videoFallback.hidden = false;
+          mutedHint.hidden = true;
+        }
+      });
+    }
+    cseVideo.addEventListener("error", () => {
+      videoMissing = true;
+      if (!videoModal.hidden) {
+        videoFallback.hidden = false;
+        mutedHint.hidden = true;
+      }
+    });
+
+    // 5 seconds after page load, open popup and autoplay muted
+    window.addEventListener("load", () => {
+      autoplayTimer = setTimeout(() => {
+        autoplayTimer = null;
+        openVideoModal(true);
+      }, 5000);
+    });
+  </script>
+</body>
+
+</html>
